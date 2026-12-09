@@ -54,6 +54,9 @@ tmp="$(mktemp)" && curl -fsSL \
   -o "$tmp" && sudo bash "$tmp" --rustdesk-password 'Kite7Harbor'; rm -f "$tmp"
 ```
 
+`--rustdesk-password` is optional: omit it and the installer asks for a password
+on the terminal at startup (Enter on a blank prompt generates one and prints it).
+
 Preview without touching the machine (no root needed):
 
 ```bash

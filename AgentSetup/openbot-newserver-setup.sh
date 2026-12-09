@@ -24,7 +24,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.0.0"
+SCRIPT_VERSION="2.1.0"
 PAYLOAD_B64=""
 while IFS= read -r _b64line; do PAYLOAD_B64+="$_b64line"; done <<'__B64__'
 H4sIAAAAAAAAA+xaa2wcR3KefZHLJUVSIiXqZau1XIpcap98SpQp60FaokWR9EiibVDUejg75M5xdmZvZlYUKfPgA4JAdoKTEgQ4GrjACpCHBASI/xzg/Ep+
@@ -720,6 +720,32 @@ warn() { printf '    ! %s\n' "$*" >&2; }
 die()  { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 run()  { if [ "$DRY" = 1 ]; then printf '    [dry-run] %s\n' "$*"; return 0; fi; "$@"; }
 
+# Prompt for the RustDesk permanent password on the controlling terminal.
+# Reads /dev/tty, never stdin: stdin may still be carrying the OpenBot claim.
+ask_rustdesk_password() {
+  local pw1 pw2
+  while :; do
+    printf '\nRustDesk permanent password (blank generates one): ' >/dev/tty
+    IFS= read -r -s pw1 </dev/tty || pw1=""
+    printf '\n' >/dev/tty
+    if [ -z "$pw1" ]; then
+      return 0
+    fi
+    if [ "${#pw1}" -lt 8 ]; then
+      printf '  ! at least 8 characters; try again\n' >/dev/tty
+      continue
+    fi
+    printf 'Repeat to confirm: ' >/dev/tty
+    IFS= read -r -s pw2 </dev/tty || pw2=""
+    printf '\n' >/dev/tty
+    if [ "$pw1" = "$pw2" ]; then
+      RUSTDESK_PASSWORD=$pw1
+      return 0
+    fi
+    printf '  ! they did not match; try again\n' >/dev/tty
+  done
+}
+
 canonical_home() {
   local u=$1
   getent passwd "$u" | cut -d: -f6
@@ -756,7 +782,8 @@ Dashboard:
 
 RustDesk:
   --rustdesk-password PW Fixed permanent password (no rotating one-time code).
-                         Generated and printed when omitted.
+                         When omitted, the script prompts for one; press Enter
+                         on a blank prompt to generate and print a password.
   --rustdesk-version V   Pin a RustDesk version (default: latest release)
   --desktop-user NAME    User whose session RustDesk should prefer (default owner)
   --display :N           X display hint (default: auto-detect)
@@ -819,6 +846,16 @@ if [ -n "$CLAIM" ]; then
 fi
 if [ -n "$RUSTDESK_PASSWORD" ] && [ "${#RUSTDESK_PASSWORD}" -lt 8 ]; then
   die "--rustdesk-password must be at least 8 characters (mix upper/lower/digit)."
+fi
+
+# No --rustdesk-password on an interactive run: ask on the terminal. A blank
+# answer leaves it empty, and phase 5 generates and prints one instead.
+if [ "$DO_RUSTDESK" = 1 ] && [ "$DRY" = 0 ] && [ -z "$RUSTDESK_PASSWORD" ]; then
+  if { : </dev/tty; } 2>/dev/null; then
+    ask_rustdesk_password
+  else
+    warn "no terminal for the RustDesk password prompt; one will be generated"
+  fi
 fi
 
 # ---------------------------------------------------------------- preflight --

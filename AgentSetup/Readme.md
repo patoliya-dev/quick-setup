@@ -52,10 +52,11 @@ tmp="$(mktemp)" && curl -fsSL \
   -o "$tmp" && sudo bash "$tmp" --rustdesk-password 'Kite7Harbor'; rm -f "$tmp"
 ```
 
-The command above already sets RustDesk's permanent password to `Kite7Harbor`,
-so the one-time rotating password is switched off after the first run. Add any
-other flag from `--help` after `"$tmp"`. Preview without touching the machine
-(no root needed):
+The command above sets RustDesk's permanent password to `Kite7Harbor`, so the
+one-time rotating password is switched off after the first run. Omit
+`--rustdesk-password` and the script asks for one on the terminal instead (press
+Enter on a blank prompt to generate and print one). Add any other flag from
+`--help` after `"$tmp"`. Preview without touching the machine (no root needed):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/patoliya-dev/quick-setup/master/AgentSetup/openbot-newserver-setup.sh) \
@@ -142,8 +143,9 @@ Sequence the script runs:
 4. Only after verification: `approve-mode=password` and
    `verification-method=use-permanent-password`, which switches the rotating
    one-time password off.
-5. Prints the ID; when no `--rustdesk-password` was given, generates one and
-   stores it in `/root/.rustdesk-password` (0600).
+5. Prints the ID. When no `--rustdesk-password` was given, the script prompts
+   for one on the terminal at startup (blank generates one); a generated
+   password is stored in `/root/.rustdesk-password` (0600).
 
 If verification fails, the one-time password is left enabled (so the machine
 stays reachable) and the script prints the one command to finish. That case is
