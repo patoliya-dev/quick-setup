@@ -43,16 +43,18 @@ read from **stdin**, so the script has to be a file, not a pipe (see below).
 # with a claim (app: Add server -> Other options -> New server on another computer)
 tmp="$(mktemp)" && curl -fsSL \
   https://raw.githubusercontent.com/patoliya-dev/quick-setup/master/AgentSetup/openbot-newserver-setup.sh \
-  -o "$tmp" && printf '%s\n' '<claim>' | sudo bash "$tmp"; rm -f "$tmp"
+  -o "$tmp" && printf '%s\n' '<claim>' \
+  | sudo bash "$tmp" --rustdesk-password 'Kite7Harbor'; rm -f "$tmp"
 
 # without a claim — sign in later with the email code
 tmp="$(mktemp)" && curl -fsSL \
   https://raw.githubusercontent.com/patoliya-dev/quick-setup/master/AgentSetup/openbot-newserver-setup.sh \
-  -o "$tmp" && sudo bash "$tmp"; rm -f "$tmp"
+  -o "$tmp" && sudo bash "$tmp" --rustdesk-password 'Kite7Harbor'; rm -f "$tmp"
 ```
 
-Add any flag from `--help` after `"$tmp"`, for example
-`--rustdesk-password 'YourFixedPassword1'`. Preview without touching the machine
+The command above already sets RustDesk's permanent password to `Kite7Harbor`,
+so the one-time rotating password is switched off after the first run. Add any
+other flag from `--help` after `"$tmp"`. Preview without touching the machine
 (no root needed):
 
 ```bash
@@ -85,10 +87,10 @@ scp openbot-newserver-setup.sh you@new-host:~/
 
 # claim from the app: Add server -> Other options -> New server on another computer
 printf '%s\n' '<claim>' | sudo bash ~/openbot-newserver-setup.sh \
-  --rustdesk-password 'YourFixedPassword1'
+  --rustdesk-password 'Kite7Harbor'
 
 # or without a claim (sign in later with the email code):
-sudo bash ~/openbot-newserver-setup.sh --rustdesk-password 'YourFixedPassword1'
+sudo bash ~/openbot-newserver-setup.sh --rustdesk-password 'Kite7Harbor'
 ```
 
 The claim goes on **stdin**, never as an argument — sudo logs argv.
@@ -114,6 +116,15 @@ sudo bash openbot-newserver-setup.sh --fleet-host 0.0.0.0 --fleet-password 'choo
 ```
 
 ## RustDesk password
+
+The commands in this README pass `--rustdesk-password 'Kite7Harbor'`, so an
+install comes up with that permanent password and the rotating one-time code
+already off.
+
+> **Public repo warning:** this README is public, so `Kite7Harbor` is public too.
+> Anyone who has the machine's RustDesk ID can connect with it. On a host
+> reachable from the internet, change it after install with
+> `sudo rustdesk --password '<new-password>'`.
 
 RustDesk 1.5.x has no supported "write the password into the config" path: the
 permanent password is stored as `01…` ciphertext keyed to the machine and is
